@@ -12,9 +12,10 @@ export interface Product {
   oldPrice: number;
   price: number;
   discount: number;
+  stock: number;
 }
 
-const productRecords: Omit<Product, "imageKey">[] = [
+const productRecords: Omit<Product, "imageKey" | "stock">[] = [
   { id: "airpods-pro", name: "هدفون بی‌سیم اپل", category: "هدفون", image: imageAssets.earbudsCategory, imageAlt: "هدفون بی‌سیم اپل", description: "صدایی شفاف و طراحی جمع‌وجور برای لحظه‌هایی که می‌خواهید در موسیقی، تماس‌ها و پادکست‌های محبوبتان غرق شوید.", oldPrice: 7_200_000, price: 6_120_000, discount: 15 },
   { id: "smart-watch", name: "ساعت هوشمند شیائومی", category: "ساعت هوشمند", image: imageAssets.smartwatch, imageAlt: "ساعت هوشمند شیائومی", description: "همراهی خوش‌ساخت برای برنامه‌های روزانه؛ اطلاعات مهم و ابزارهای کاربردی را همیشه نزدیک دستتان نگه دارید.", oldPrice: 4_500_000, price: 3_690_000, discount: 18 },
   { id: "iphone-14", name: "گوشی موبایل آیفون ۱۴", category: "موبایل", image: imageAssets.mobile, imageAlt: "گوشی موبایل آیفون ۱۴", description: "ترکیبی از طراحی چشم‌نواز و تجربه‌ای روان برای ثبت لحظه‌ها، ارتباط با دیگران و همراهی در تمام روز.", oldPrice: 62_000_000, price: 54_900_000, discount: 12 },
@@ -37,12 +38,12 @@ const productRecords: Omit<Product, "imageKey">[] = [
   { id: "camera-lens", name: "لنز دوربین پرتره", category: "دوربین", image: imageAssets.cameraLens, imageAlt: "لنز دوربین", description: "ابزاری برای نزدیک‌ترشدن به سوژه و ساختن قاب‌هایی با حال‌وهوای شخصی؛ همراهی خلاق برای عکاسی پرتره.", oldPrice: 22_000_000, price: 19_800_000, discount: 10 },
 ];
 
-export const products: Product[] = productRecords.map((product) => {
+export const products: Product[] = productRecords.map((product, index) => {
   const imageKey = (Object.keys(imageAssets) as ProductImageKey[]).find(
     (key) => imageAssets[key] === product.image,
   );
   if (!imageKey) throw new Error(`Unknown local product image: ${product.id}`);
-  return { ...product, imageKey };
+  return { ...product, imageKey, stock: 8 + ((index * 7) % 28) };
 });
 
 const staticallyGeneratedProductIds = new Set(products.map((product) => product.id));

@@ -31,7 +31,7 @@ export default function ProductsManager() {
   }
 
   return (
-    <section className="rounded-2xl border border-white bg-white/90 p-4 shadow-sm sm:p-6 dark:border-purple-500/20 dark:bg-[#151124]/90" dir="rtl">
+    <section className="min-w-0 rounded-2xl border border-white bg-white/90 p-4 shadow-sm sm:p-6 dark:border-purple-500/20 dark:bg-[#151124]/90" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-black text-gray-950 dark:text-violet-50">مدیریت محصولات</h2>
@@ -49,7 +49,7 @@ export default function ProductsManager() {
       <div className="mt-5 hidden overflow-x-auto md:block">
         <table className="w-full min-w-[760px] text-right">
           <thead><tr className="border-b border-gray-100 text-[10px] font-bold text-gray-500 dark:border-purple-500/20 dark:text-violet-200/70">
-            <th className="pb-3">محصول</th><th className="pb-3">دسته‌بندی</th><th className="pb-3">قیمت قبلی</th><th className="pb-3">قیمت نهایی</th><th className="pb-3">تخفیف</th><th className="pb-3">عملیات</th>
+            <th className="pb-3">محصول</th><th className="pb-3">دسته‌بندی</th><th className="pb-3">قیمت قبلی</th><th className="pb-3">قیمت نهایی</th><th className="pb-3">تخفیف</th><th className="pb-3">موجودی</th><th className="pb-3">عملیات</th>
           </tr></thead>
           <tbody>{products.map((product) => (
             <tr className="border-b border-gray-50 last:border-0 dark:border-purple-500/10" key={product.id}>
@@ -58,6 +58,7 @@ export default function ProductsManager() {
               <td className="py-3 text-xs text-gray-400 line-through">{product.oldPrice.toLocaleString("fa-IR")}</td>
               <td className="py-3 text-xs font-bold text-gray-800 dark:text-violet-50">{product.price.toLocaleString("fa-IR")} تومان</td>
               <td className="py-3"><span className="rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">{product.discount.toLocaleString("fa-IR")}٪</span></td>
+              <td className={`py-3 text-xs font-semibold ${product.stock > 0 ? "text-emerald-700 dark:text-emerald-300" : "text-rose-600"}`}>{product.stock.toLocaleString("fa-IR")}</td>
               <td className="py-3"><div className="flex gap-2">
                 <button aria-label={`ویرایش ${product.name}`} className="rounded-lg border border-gray-200 px-2.5 py-1.5 text-[10px] font-bold text-purple-700 hover:bg-purple-50 dark:border-purple-500/20 dark:text-violet-200" onClick={() => setDialog({ type: "form", product })} type="button">ویرایش</button>
                 <button aria-label={`حذف ${product.name}`} className="rounded-lg border border-rose-100 px-2.5 py-1.5 text-[10px] font-bold text-rose-600 hover:bg-rose-50 dark:border-rose-500/20 dark:text-rose-300" onClick={() => setDialog({ type: "delete", product })} type="button">حذف</button>
@@ -79,6 +80,7 @@ export default function ProductsManager() {
                 <span className="ms-2 font-bold text-gray-800 dark:text-violet-50">{product.price.toLocaleString("fa-IR")} تومان</span>
               </p>
               <p className="mt-1 text-[10px] font-semibold text-rose-600 dark:text-rose-300">{product.discount.toLocaleString("fa-IR")}٪ تخفیف</p>
+              <p className={`mt-1 text-[10px] font-semibold ${product.stock > 0 ? "text-emerald-700 dark:text-emerald-300" : "text-rose-600"}`}>موجودی: {product.stock.toLocaleString("fa-IR")}</p>
             </div>
             <div className="grid shrink-0 gap-1">
               <button aria-label={`ویرایش ${product.name}`} className="px-2 py-1 text-[10px] font-bold text-purple-700 dark:text-violet-200" onClick={() => setDialog({ type: "form", product })} type="button">ویرایش</button>

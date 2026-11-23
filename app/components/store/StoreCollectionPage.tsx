@@ -85,11 +85,17 @@ function CheckoutProgress({ step }: { step: CheckoutStep }) {
 
 function CheckoutForm({
   total,
+  subtotal,
+  discountAmount,
+  couponApplied,
   itemCount,
   onBack,
   onComplete,
 }: {
   total: number;
+  subtotal: number;
+  discountAmount: number;
+  couponApplied: boolean;
   itemCount: number;
   onBack: () => void;
   onComplete: (customerName: string) => void;
@@ -161,7 +167,8 @@ function CheckoutForm({
         <h2 className="text-lg font-black text-gray-900">مرور سفارش</h2>
         <p className="mt-2 text-xs text-gray-500">{itemCount.toLocaleString("fa-IR")} قلم محصول در سبد خرید شماست.</p>
         <div className="my-5 border-t border-gray-100" />
-        <div className="flex justify-between text-sm text-gray-600"><span>مجموع محصولات</span><span>{total.toLocaleString("fa-IR")} تومان</span></div>
+        <div className="flex justify-between text-sm text-gray-600"><span>مجموع محصولات</span><span>{subtotal.toLocaleString("fa-IR")} تومان</span></div>
+        {couponApplied && <div className="mt-3 flex justify-between text-sm text-emerald-700"><span>تخفیف کد OFF20</span><span>− {discountAmount.toLocaleString("fa-IR")} تومان</span></div>}
         <div className="mt-3 flex justify-between text-sm text-gray-600"><span>ارسال</span><span className="font-semibold text-emerald-700">رایگان</span></div>
         <div className="my-5 border-t border-gray-100" />
         <div className="flex justify-between font-black text-gray-900"><span>مبلغ کل</span><span className="text-purple-800">{total.toLocaleString("fa-IR")} تومان</span></div>
@@ -181,10 +188,11 @@ function CheckoutComplete({ order }: { order: ShopOrder }) {
       <p className="mt-5 text-xs font-bold text-emerald-700">همه‌چیز آماده است</p>
       <h2 className="mt-2 text-2xl font-black text-gray-950">سفارش شما با موفقیت ثبت شد</h2>
       <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-gray-500">جزئیات سفارش در پنل مدیریت فروشگاه ذخیره شده است.</p>
-      <div className="mx-auto mt-6 w-fit rounded-xl bg-gray-50 px-5 py-3 text-sm">
-        <span className="text-gray-500">شماره سفارش: </span>
-        <strong className="font-bold text-gray-800" dir="ltr">{order.id}</strong>
-        <span className="mt-2 block text-xs text-gray-500">{order.timeLabel}</span>
+      <div className="mx-auto mt-6 w-full max-w-sm rounded-2xl bg-gray-50 p-5 text-sm dark:bg-[#201a35]">
+        <div className="flex justify-between gap-3"><span className="text-gray-500">کد پیگیری</span><strong className="font-bold text-gray-800 dark:text-violet-50" dir="ltr">{order.id}</strong></div>
+        <div className="mt-3 flex justify-between gap-3"><span className="text-gray-500">زمان ثبت</span><span className="font-semibold text-gray-800 dark:text-violet-50">{order.timeLabel}</span></div>
+        <div className="mt-3 flex justify-between gap-3"><span className="text-gray-500">مبلغ نهایی</span><strong className="font-black text-purple-800 dark:text-violet-200">{order.total.toLocaleString("fa-IR")} تومان</strong></div>
+        {order.discountAmount ? <div className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">کد {order.couponCode}؛ {order.discountAmount.toLocaleString("fa-IR")} تومان تخفیف</div> : null}
       </div>
       <Link className="mt-7 inline-flex rounded-xl bg-purple-600 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-purple-700" href="/">
         بازگشت به فروشگاه
@@ -194,17 +202,33 @@ function CheckoutComplete({ order }: { order: ShopOrder }) {
 }
 
 function CartContent() {
-  const { cartItems, products, placeOrder } = useStore();
+  const { cartItems, products, placeOrder, showToast } = useStore();
   const [step, setStep] = useState<CheckoutStep>("cart");
   const [order, setOrder] = useState<ShopOrder | null>(null);
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState("");
+  const [couponError, setCouponError] = useState("");
   const entries = useMemo(
     () => Object.entries(cartItems).filter(([productId]) => products.some((product) => product.id === productId)),
     [cartItems, products],
   );
-  const total = entries.reduce((sum, [productId, quantity]) => {
+  const subtotal = entries.reduce((sum, [productId, quantity]) => {
     const product = products.find((item) => item.id === productId);
     return sum + (product?.price ?? 0) * quantity;
   }, 0);
+  const discountAmount = appliedCoupon === "OFF20" ? Math.round(subtotal * 0.2) : 0;
+  const total = subtotal - discountAmount;
+
+  function applyCoupon() {
+    if (couponInput.trim().toUpperCase() !== "OFF20") {
+      setAppliedCoupon("");
+      setCouponError("کد واردشده معتبر نیست.");
+      return;
+    }
+    setAppliedCoupon("OFF20");
+    setCouponError("");
+    showToast("کد تخفیف ۲۰ درصدی اعمال شد");
+  }
 
   if (step === "complete" && order) return <CheckoutComplete order={order} />;
   if (entries.length === 0) return <EmptyCollection favorites={false} />;
@@ -216,15 +240,18 @@ function CartContent() {
       <>
         <CheckoutProgress step={step} />
         <CheckoutForm
+          couponApplied={Boolean(appliedCoupon)}
+          discountAmount={discountAmount}
           itemCount={itemCount}
           onBack={() => setStep("cart")}
           onComplete={(customerName) => {
-            const createdOrder = placeOrder(customerName);
+            const createdOrder = placeOrder(customerName, appliedCoupon);
             if (createdOrder) {
               setOrder(createdOrder);
               setStep("complete");
             }
           }}
+          subtotal={subtotal}
           total={total}
         />
       </>
@@ -242,8 +269,18 @@ function CartContent() {
           <h2 className="text-lg font-black text-gray-900">خلاصه سفارش</h2>
           <div className="mt-5 flex justify-between text-sm text-gray-600">
             <span>مجموع سبد خرید</span>
-            <span>{total.toLocaleString("fa-IR")} تومان</span>
+            <span>{subtotal.toLocaleString("fa-IR")} تومان</span>
           </div>
+          <div className="mt-4">
+            <label className="mb-2 block text-xs font-bold text-gray-700" htmlFor="cart-coupon">کد تخفیف</label>
+            <div className="flex gap-2">
+              <input autoCapitalize="characters" className="min-w-0 flex-1 rounded-xl border border-gray-200 px-3 py-2.5 text-sm uppercase outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100" id="cart-coupon" onChange={(event) => setCouponInput(event.target.value)} placeholder="مثلاً OFF20" value={couponInput} />
+              <button className="shrink-0 rounded-xl border border-purple-200 px-3 py-2.5 text-xs font-bold text-purple-700 transition hover:bg-purple-50" onClick={applyCoupon} type="button">اعمال</button>
+            </div>
+            {couponError && <p aria-live="polite" className="mt-2 text-xs font-semibold text-rose-600">{couponError}</p>}
+            {appliedCoupon && <p aria-live="polite" className="mt-2 text-xs font-semibold text-emerald-700">کد OFF20 با موفقیت اعمال شد.</p>}
+          </div>
+          {appliedCoupon && <div className="mt-3 flex justify-between text-sm font-semibold text-emerald-700"><span>تخفیف ۲۰٪</span><span>− {discountAmount.toLocaleString("fa-IR")} تومان</span></div>}
           <div className="mt-3 flex justify-between text-sm text-gray-600">
             <span>هزینه ارسال</span>
             <span className="font-semibold text-emerald-700">رایگان</span>

@@ -1,6 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { imageAssets } from "./data/images";
+import { categories, categoryMatchesProduct, type StoreCategory } from "./data/categories";
 import {
   AllProductsLink,
   CategoryFilterLink,
@@ -12,29 +14,9 @@ import ShippingInfoButton from "./components/home/ShippingInfoButton";
 import { StoreActions } from "./components/store/StoreActions";
 import LiveSearch from "./components/LiveSearch";
 import ThemeToggle from "./components/ThemeToggle";
-import type { StaticImageData } from "next/image";
-
-interface Category {
-  id: string;
-  name: string;
-  image: StaticImageData;
-  imageAlt: string;
-  description: string;
-  itemCount: number;
-}
+import { useShopContext } from "./context/ShopContext";
 
 type IconName = "bag" | "cart" | "chevron" | "grid" | "heart" | "search" | "arrow";
-
-const categories: Category[] = [
-  { id: "laptop", name: "لپ‌تاپ", image: imageAssets.categoryLaptop, imageAlt: "لپ‌تاپ", description: "قدرتی برای قدم بعدی", itemCount: 124 },
-  { id: "mobile", name: "موبایل", image: imageAssets.mobile, imageAlt: "موبایل", description: "همیشه یک قدم جلوتر", itemCount: 218 },
-  { id: "headphones", name: "هدفون", image: imageAssets.headphones, imageAlt: "هدفون", description: "غرق در صدای دلخواهت", itemCount: 86 },
-  { id: "watch", name: "ساعت هوشمند", image: imageAssets.smartwatch, imageAlt: "ساعت هوشمند", description: "زمان را هوشمندانه بگذران", itemCount: 59 },
-  { id: "audio", name: "هندزفری", image: imageAssets.earbudsCategory, imageAlt: "هندزفری", description: "موسیقی، همیشه همراه تو", itemCount: 74 },
-  { id: "gaming", name: "کنسول بازی", image: imageAssets.gamingConsole, imageAlt: "کنسول بازی", description: "بازی را جور دیگری تجربه کن", itemCount: 42 },
-  { id: "home", name: "لوازم خانگی", image: imageAssets.homeAppliances, imageAlt: "لوازم خانگی", description: "خانه‌ای راحت‌تر و هوشمندتر", itemCount: 98 },
-  { id: "beauty", name: "زیبایی و سلامت", image: imageAssets.perfume, imageAlt: "زیبایی و سلامت", description: "برای حال خوب هر روزت", itemCount: 63 },
-];
 
 // آبجکت آیکون‌ها برای پرفورمنس بهتر به بیرون از کامپوننت منتقل شد
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
@@ -108,10 +90,18 @@ function Header() {
   );
 }
 
-function CategoryCard({ category, featured = false }: { category: Category; featured?: boolean }) {
+function CategoryCard({
+  category,
+  featured = false,
+  itemCount,
+}: {
+  category: StoreCategory;
+  featured?: boolean;
+  itemCount: number;
+}) {
   return (
     <CategoryFilterLink
-      category={category.name}
+      categoryId={category.id}
       className={`group relative isolate flex min-h-36 overflow-hidden rounded-2xl bg-gray-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg ${
         featured ? "col-span-2 min-h-64 sm:min-h-72 lg:row-span-2" : ""
       }`}
@@ -141,7 +131,7 @@ function CategoryCard({ category, featured = false }: { category: Category; feat
       }`}>
         <div>
           <span className="mb-1 block text-[10px] font-medium text-white/70 sm:text-xs">
-            {category.itemCount.toLocaleString("fa-IR")} محصول برای انتخاب
+            {itemCount.toLocaleString("fa-IR")} محصول برای انتخاب
           </span>
           <h3 className={`font-black ${featured ? "text-2xl sm:text-4xl" : "text-base sm:text-lg"}`}>
             {category.name}
@@ -162,6 +152,7 @@ function CategoryCard({ category, featured = false }: { category: Category; feat
 }
 
 function CategoryGrid() {
+  const { products } = useShopContext();
   const featuredCategory = categories.find((category) => category.id === "mobile");
   const otherCategories = categories.filter((category) => category.id !== "mobile");
 
@@ -184,8 +175,18 @@ function CategoryGrid() {
         </AllProductsLink>
       </div>
       <div className="grid auto-rows-[minmax(150px,auto)] grid-cols-2 gap-4 sm:auto-rows-[minmax(170px,auto)] sm:grid-cols-3 lg:auto-rows-[minmax(180px,auto)] lg:grid-cols-4 lg:gap-5">
-        <CategoryCard category={featuredCategory} featured />
-        {otherCategories.map((category) => <CategoryCard key={category.id} category={category} />)}
+        <CategoryCard
+          category={featuredCategory}
+          featured
+          itemCount={products.filter((product) => categoryMatchesProduct(featuredCategory.id, product)).length}
+        />
+        {otherCategories.map((category) => (
+          <CategoryCard
+            category={category}
+            itemCount={products.filter((product) => categoryMatchesProduct(category.id, product)).length}
+            key={category.id}
+          />
+        ))}
         <AllProductsLink
           className="group flex min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-purple-200 bg-purple-50/70 p-4 text-center text-purple-800 transition hover:border-purple-400 hover:bg-purple-100"
         >

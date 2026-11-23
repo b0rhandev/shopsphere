@@ -15,7 +15,7 @@ function CloseIcon() {
 }
 
 export default function CartDrawer() {
-  const { products, cartItems, cartCount, isCartDrawerOpen, closeCartDrawer, setCartQuantity, removeFromCart, placeOrder } = useShopContext();
+  const { products, cartItems, cartCount, isCartDrawerOpen, closeCartDrawer, setCartQuantity, removeFromCart } = useShopContext();
   const entries = Object.entries(cartItems).flatMap(([productId, quantity]) => {
     const product = products.find((item) => item.id === productId);
     return product ? [{ product, quantity }] : [];
@@ -98,11 +98,8 @@ export default function CartDrawer() {
               <span>{cartCount.toLocaleString("fa-IR")} قلم محصول</span>
               <span className="text-lg font-black text-gray-950">{total.toLocaleString("fa-IR")} تومان</span>
             </div>
-            <button className="mt-4 w-full rounded-xl bg-purple-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-purple-700 hover:shadow-md" onClick={() => placeOrder()} type="button">
-              ثبت نهایی سفارش
-            </button>
-            <Link className="mt-3 block text-center text-xs font-semibold text-purple-700 hover:text-purple-900" href="/cart" onClick={closeCartDrawer}>
-              مشاهده سبد و ادامه فرایند خرید
+            <Link className="mt-4 block w-full rounded-xl bg-purple-600 px-5 py-3.5 text-center text-sm font-bold text-white shadow-sm transition hover:bg-purple-700 hover:shadow-md" href="/cart" onClick={closeCartDrawer}>
+              ادامه خرید و ثبت کد تخفیف
             </Link>
             <p className="mt-3 text-center text-[10px] leading-5 text-gray-400">ثبت سفارش در این نسخه به‌صورت محلی در مرورگر ذخیره می‌شود.</p>
           </footer>

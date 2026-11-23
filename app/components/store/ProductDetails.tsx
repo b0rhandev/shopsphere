@@ -40,7 +40,7 @@ export function ProductDetails({ product: initialProduct }: { product: Product }
     <>
       <StoreHeaderBar title="جزئیات محصول" />
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10" dir="rtl">
-      <nav aria-label="مسیر صفحه" className="mb-6 flex items-center gap-2 text-sm text-gray-500">
+      <nav aria-label="مسیر صفحه" className="product-copy-enter mb-6 flex items-center gap-2 text-sm text-gray-500">
         <Link className="transition hover:text-purple-700" href="/">خانه</Link>
         <span aria-hidden="true">/</span>
         <Link className="transition hover:text-purple-700" href="/#offers">محصولات</Link>
@@ -49,7 +49,7 @@ export function ProductDetails({ product: initialProduct }: { product: Product }
       </nav>
 
       <section className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-        <div className="relative min-h-[340px] overflow-hidden rounded-3xl border border-purple-100 bg-gradient-to-br from-purple-50 via-white to-indigo-100 p-6 sm:min-h-[520px] sm:p-10">
+        <div className="product-image-enter relative min-h-[340px] overflow-hidden rounded-3xl border border-purple-100 bg-gradient-to-br from-purple-50 via-white to-indigo-100 p-6 sm:min-h-[520px] sm:p-10">
           <div className="absolute -left-20 -top-20 size-64 rounded-full bg-purple-200/50 blur-3xl" />
           <span className="absolute right-5 top-5 z-10 rounded-full bg-rose-500 px-4 py-2 text-sm font-bold text-white shadow-sm">
             {product.discount.toLocaleString("fa-IR")}٪ تخفیف
@@ -67,11 +67,11 @@ export function ProductDetails({ product: initialProduct }: { product: Product }
         </div>
 
         <div className="flex flex-col justify-center rounded-3xl border border-gray-100 bg-white p-5 shadow-sm sm:p-8">
-          <span className="w-fit rounded-full bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-700">{product.category}</span>
-          <h1 className="mt-4 text-3xl font-black leading-tight text-gray-950 sm:text-4xl">{product.name}</h1>
-          <p className="mt-5 text-sm leading-8 text-gray-600 sm:text-base">{product.description}</p>
+          <span className="product-copy-enter w-fit rounded-full bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-700">{product.category}</span>
+          <h1 className="product-copy-enter mt-4 text-3xl font-black leading-tight text-gray-950 sm:text-4xl" style={{ animationDelay: "55ms" }}>{product.name}</h1>
+          <p className="product-copy-enter mt-5 text-sm leading-8 text-gray-600 sm:text-base" style={{ animationDelay: "110ms" }}>{product.description}</p>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          <div className="product-copy-enter mt-6 grid gap-3 sm:grid-cols-3" style={{ animationDelay: "165ms" }}>
             {[
               { icon: "delivery" as const, label: "ارسال سریع", detail: "تحویل در کوتاه‌ترین زمان" },
               { icon: "return" as const, label: "۷ روز ضمانت", detail: "فرصت بررسی و بازگشت" },
@@ -87,18 +87,21 @@ export function ProductDetails({ product: initialProduct }: { product: Product }
             ))}
           </div>
 
-          <div className="mt-7 flex flex-wrap items-end justify-between gap-4 border-t border-gray-100 pt-6">
+          <div className="product-copy-enter mt-7 flex flex-wrap items-end justify-between gap-4 border-t border-gray-100 pt-6" style={{ animationDelay: "210ms" }}>
             <div>
               <p className="text-sm text-gray-400 line-through">{product.oldPrice.toLocaleString("fa-IR")} تومان</p>
               <p className="mt-1 text-2xl font-black text-purple-800">{product.price.toLocaleString("fa-IR")} <span className="text-sm">تومان</span></p>
             </div>
-            <span className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">موجود و آماده ارسال</span>
+            <span className={`rounded-xl px-3 py-2 text-xs font-bold ${product.stock > 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
+              {product.stock > 0 ? `${product.stock.toLocaleString("fa-IR")} عدد موجود و آماده ارسال` : "در حال حاضر ناموجود"}
+            </span>
           </div>
 
-          <div className="mt-5 flex gap-3">
+          <div className="product-copy-enter mt-5 flex gap-3" style={{ animationDelay: "255ms" }}>
             <button
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-purple-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-purple-700 hover:shadow-md"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-purple-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-purple-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
               onClick={() => addToCart(product)}
+              disabled={product.stock <= 0}
               type="button"
             >
               <svg aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" viewBox="0 0 24 24">

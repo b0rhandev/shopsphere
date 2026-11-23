@@ -48,7 +48,7 @@ export function StoreHeaderBar({ title }: { title?: string }) {
         </Link>
         {title && <p className="hidden text-sm font-bold text-gray-600 sm:block">{title}</p>}
         <div className="flex items-center gap-2">
-          <Link className="rounded-full px-3 py-2 text-xs font-semibold text-gray-600 transition hover:bg-purple-50 hover:text-purple-700 sm:text-sm" href="/">
+          <Link className="hidden rounded-full px-3 py-2 text-xs font-semibold text-gray-600 transition hover:bg-purple-50 hover:text-purple-700 sm:inline-flex sm:text-sm" href="/">
             ادامه خرید
           </Link>
           <StoreActions />

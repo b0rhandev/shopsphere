@@ -29,6 +29,7 @@ export default function ProductFormModal({
   const [category, setCategory] = useState(product?.category ?? "");
   const [price, setPrice] = useState(product?.price.toString() ?? "");
   const [discount, setDiscount] = useState(product?.discount.toString() ?? "0");
+  const [stock, setStock] = useState(product?.stock.toString() ?? "10");
   const [imageKey, setImageKey] = useState<ProductImageKey>(product?.imageKey ?? "mobile");
   const [error, setError] = useState("");
 
@@ -36,8 +37,9 @@ export default function ProductFormModal({
     event.preventDefault();
     const numericPrice = parseLocalizedNumber(price);
     const numericDiscount = parseLocalizedNumber(discount);
-    if (!Number.isFinite(numericPrice) || numericPrice <= 0 || !Number.isInteger(numericDiscount) || numericDiscount < 0 || numericDiscount > 99) {
-      setError("قیمت باید بیشتر از صفر و تخفیف بین صفر تا ۹۹ درصد باشد.");
+    const numericStock = parseLocalizedNumber(stock);
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0 || !Number.isInteger(numericDiscount) || numericDiscount < 0 || numericDiscount > 99 || !Number.isInteger(numericStock) || numericStock < 0) {
+      setError("قیمت باید بیشتر از صفر، تخفیف بین صفر تا ۹۹ و موجودی عدد صحیح صفر یا بیشتر باشد.");
       return;
     }
     onSave({
@@ -45,6 +47,7 @@ export default function ProductFormModal({
       category: category.trim(),
       price: numericPrice,
       discount: numericDiscount,
+      stock: numericStock,
       imageKey,
       imageAlt: name.trim(),
       description: product?.description ?? "محصولی باکیفیت از فروشگاه ShopSphere.",
@@ -77,6 +80,9 @@ export default function ProductFormModal({
           </label>
           <label className="grid gap-2 text-xs font-bold text-gray-700 dark:text-violet-100">تخفیف (درصد)
             <input className="rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm font-normal outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100 dark:border-purple-500/20 dark:bg-[#0c0a14]" inputMode="numeric" max="99" min="0" onChange={(event) => setDiscount(event.target.value)} required value={discount} />
+          </label>
+          <label className="grid gap-2 text-xs font-bold text-gray-700 dark:text-violet-100">موجودی انبار
+            <input className="rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm font-normal outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100 dark:border-purple-500/20 dark:bg-[#0c0a14]" inputMode="numeric" min="0" onChange={(event) => setStock(event.target.value)} required value={stock} />
           </label>
         </div>
 

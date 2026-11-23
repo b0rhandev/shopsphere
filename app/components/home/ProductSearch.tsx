@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getProductHref, type Product } from "../../data/products";
 import { useShopContext } from "../../context/ShopContext";
 
@@ -63,18 +63,16 @@ export function useStoreSearch() {
 }
 
 export function CategoryFilterLink({
-  category,
+  categoryId,
   children,
   className,
 }: {
-  category: string;
+  categoryId: string;
   children: ReactNode;
   className: string;
 }) {
-  const { setQuery } = useStoreSearch();
-
   return (
-    <Link className={className} href="#offers" onClick={() => setQuery(category)}>
+    <Link className={className} href={{ pathname: "/products", query: { category: categoryId } }}>
       {children}
     </Link>
   );
@@ -96,9 +94,10 @@ export function AllProductsLink({
   );
 }
 
-function ProductCard({ product }: { product: Product }) {
-  const { addToCart, toggleWishlist, isInWishlist } = useShopContext();
+function ProductCard({ product, isAboveFold }: { product: Product; isAboveFold: boolean }) {
+  const { addToCart, toggleWishlist, isInWishlist, cartItems } = useShopContext();
   const favorite = isInWishlist(product.id);
+  const isOutOfStock = product.stock <= (cartItems[product.id] ?? 0);
   const productHref = getProductHref(product.id);
 
   return (
@@ -109,6 +108,7 @@ function ProductCard({ product }: { product: Product }) {
           alt={product.imageAlt}
           className="object-contain p-3 transition duration-300 group-hover:scale-105"
           fill
+          loading={isAboveFold ? "eager" : undefined}
           sizes="(max-width: 640px) 45vw, (max-width: 1024px) 25vw, 220px"
           src={product.image}
           unoptimized
@@ -135,7 +135,7 @@ function ProductCard({ product }: { product: Product }) {
               <path d="M20.8 8.8c0 4.2-8.8 10-8.8 10S3.2 13 3.2 8.8A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 8.8 1.5Z" />
             </svg>
           </button>
-          <button aria-label={`افزودن ${product.name} به سبد خرید`} className="grid size-9 shrink-0 place-items-center rounded-xl bg-purple-600 text-white shadow-sm transition hover:bg-purple-700" onClick={() => addToCart(product)} type="button">
+          <button aria-label={`افزودن ${product.name} به سبد خرید`} className="grid size-9 shrink-0 place-items-center rounded-xl bg-purple-600 text-white shadow-sm transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={isOutOfStock} onClick={() => addToCart(product)} type="button">
           <svg aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" viewBox="0 0 24 24">
             <path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L21 9H6" />
             <circle cx="10" cy="21" r="1" />
@@ -150,9 +150,40 @@ function ProductCard({ product }: { product: Product }) {
 
 export function ProductResults() {
   const { query, setQuery, filteredProducts } = useStoreSearch();
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const resultsElement = resultsRef.current;
+    if (!resultsElement || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    if (!("IntersectionObserver" in window)) {
+      return;
+    }
+
+    const cards = resultsElement.querySelectorAll<HTMLElement>(".product-reveal");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: "0px 0px 80px 0px", threshold: 0.01 },
+    );
+
+    resultsElement.classList.add("product-reveal-ready");
+    cards.forEach((card) => observer.observe(card));
+
+    return () => {
+      observer.disconnect();
+      resultsElement.classList.remove("product-reveal-ready");
+    };
+  }, [filteredProducts]);
 
   return (
-    <div aria-live="polite" className="min-w-0">
+    <div aria-live="polite" className="min-w-0" ref={resultsRef}>
       {query.trim() && (
         <p className="mb-4 text-sm text-gray-500">
           {filteredProducts.length > 0
@@ -162,7 +193,11 @@ export function ProductResults() {
       )}
       {filteredProducts.length > 0 ? (
         <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-          {filteredProducts.map((product) => <ProductCard key={product.id} product={product} />)}
+          {filteredProducts.map((product, index) => (
+            <div className="product-reveal" key={product.id}>
+              <ProductCard isAboveFold={index < 4} product={product} />
+            </div>
+          ))}
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed border-purple-200 bg-purple-50/60 px-5 py-10 text-center">

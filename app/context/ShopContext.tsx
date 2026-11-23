@@ -22,11 +22,14 @@ export interface ShopOrder {
   customerName: string;
   items: CartOrderItem[];
   total: number;
+  subtotal?: number;
+  discountAmount?: number;
+  couponCode?: string;
   status: OrderStatus;
 }
 
 export type CartItems = Record<string, number>;
-export type ProductInput = Pick<Product, "name" | "category" | "price" | "discount" | "imageKey"> &
+export type ProductInput = Pick<Product, "name" | "category" | "price" | "discount" | "imageKey" | "stock"> &
   Partial<Pick<Product, "description" | "oldPrice" | "imageAlt">>;
 export type ProductUpdate = Partial<ProductInput>;
 
@@ -46,7 +49,7 @@ interface ShopContextValue extends ShopSnapshot {
   removeFromCart: (id: string) => void;
   clearCart: () => void;
   setCartQuantity: (id: string, quantity: number) => void;
-  placeOrder: (customerName?: string) => ShopOrder | null;
+  placeOrder: (customerName?: string, couponCode?: string) => ShopOrder | null;
   updateOrderStatus: (orderId: string, status: OrderStatus) => void;
   addProduct: (product: ProductInput) => void;
   updateProduct: (productId: string, updates: ProductUpdate) => void;
@@ -94,8 +97,8 @@ function getServerSnapshot() {
   return initialSnapshot;
 }
 
-function serializeProduct({ id, name, category, imageKey, imageAlt, description, oldPrice, price, discount }: Product) {
-  return { id, name, category, imageKey, imageAlt, description, oldPrice, price, discount };
+function serializeProduct({ id, name, category, imageKey, imageAlt, description, oldPrice, price, discount, stock }: Product) {
+  return { id, name, category, imageKey, imageAlt, description, oldPrice, price, discount, stock };
 }
 
 function persistSnapshot() {
@@ -129,6 +132,7 @@ function parseProduct(value: unknown): Product | null {
     typeof record.category !== "string" || typeof record.imageAlt !== "string" ||
     typeof record.description !== "string" || typeof record.oldPrice !== "number" ||
     typeof record.price !== "number" || typeof record.discount !== "number" ||
+    (record.stock !== undefined && (!Number.isInteger(record.stock) || Number(record.stock) < 0)) ||
     !isProductImageKey(record.imageKey)
   ) return null;
   return {
@@ -142,6 +146,7 @@ function parseProduct(value: unknown): Product | null {
     oldPrice: record.oldPrice,
     price: record.price,
     discount: record.discount,
+    stock: typeof record.stock === "number" ? record.stock : 10,
   };
 }
 
@@ -158,6 +163,9 @@ function isOrder(value: unknown): value is ShopOrder {
     typeof order.dateLabel === "string" &&
     typeof order.customerName === "string" &&
     typeof order.total === "number" &&
+    (order.subtotal === undefined || typeof order.subtotal === "number") &&
+    (order.discountAmount === undefined || typeof order.discountAmount === "number") &&
+    (order.couponCode === undefined || typeof order.couponCode === "string") &&
     isOrderStatus(order.status) &&
     Array.isArray(order.items) &&
     order.items.every((item) => {
@@ -266,6 +274,11 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   const showToast = useCallback((message: string) => setToast(message), []);
   const addToCart = useCallback((product: Product) => {
+    const currentProduct = shopSnapshot.products.find((item) => item.id === product.id);
+    if (!currentProduct || currentProduct.stock <= (shopSnapshot.cartItems[product.id] ?? 0)) {
+      showToast("موجودی این محصول برای افزودن کافی نیست");
+      return;
+    }
     shopSnapshot = {
       ...shopSnapshot,
       cartItems: { ...shopSnapshot.cartItems, [product.id]: (shopSnapshot.cartItems[product.id] ?? 0) + 1 },
@@ -290,13 +303,23 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   }, []);
   const setCartQuantity = useCallback((id: string, quantity: number) => {
     const cartItems = { ...shopSnapshot.cartItems };
-    if (quantity <= 0) delete cartItems[id];
-    else cartItems[id] = quantity;
+    const product = shopSnapshot.products.find((item) => item.id === id);
+    if (quantity <= 0 || !product) delete cartItems[id];
+    else cartItems[id] = Math.min(quantity, product.stock);
     shopSnapshot = { ...shopSnapshot, cartItems };
     persistSnapshot();
     notify();
   }, []);
-  const placeOrder = useCallback((customerName = "مشتری مهمان") => {
+  const placeOrder = useCallback((customerName = "مشتری مهمان", requestedCouponCode = "") => {
+    const cartEntries = Object.entries(shopSnapshot.cartItems);
+    const hasInsufficientStock = cartEntries.some(([productId, quantity]) => {
+      const product = shopSnapshot.products.find((item) => item.id === productId);
+      return !product || product.stock < quantity;
+    });
+    if (hasInsufficientStock) {
+      showToast("موجودی سبد تغییر کرده است؛ تعداد محصولات را بررسی کنید");
+      return null;
+    }
     const items = Object.entries(shopSnapshot.cartItems).flatMap(([productId, quantity]) => {
       const product = shopSnapshot.products.find((item) => item.id === productId);
       return product ? [{ productId, name: product.name, category: product.category, price: product.price, quantity }] : [];
@@ -304,17 +327,32 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     if (items.length === 0) return null;
 
     const now = new Date();
+    const subtotal = items.reduce((total, item) => total + item.price * item.quantity, 0);
+    const couponCode = requestedCouponCode.trim().toUpperCase() === "OFF20" ? "OFF20" : "";
+    const discountAmount = couponCode ? Math.round(subtotal * 0.2) : 0;
     const order: ShopOrder = {
-      id: `SS-${now.getTime().toString().slice(-8)}`,
+      id: `SS-${Math.random().toString(36).slice(2, 8).toUpperCase()}-${now.getTime().toString().slice(-4)}`,
       createdAt: now.toISOString(),
       timeLabel: `امروز، ${formatPersianTime(now)}`,
       dateLabel: new Intl.DateTimeFormat("fa-IR", { year: "numeric", month: "short", day: "numeric" }).format(now),
       customerName: customerName.trim() || "مشتری مهمان",
       items,
-      total: items.reduce((total, item) => total + item.price * item.quantity, 0),
+      subtotal,
+      discountAmount,
+      couponCode,
+      total: subtotal - discountAmount,
       status: "پرداخت شده",
     };
-    shopSnapshot = { ...shopSnapshot, cartItems: {}, orders: [order, ...shopSnapshot.orders] };
+    const purchasedQuantity = new Map(items.map((item) => [item.productId, item.quantity]));
+    shopSnapshot = {
+      ...shopSnapshot,
+      products: shopSnapshot.products.map((product) => ({
+        ...product,
+        stock: product.stock - (purchasedQuantity.get(product.id) ?? 0),
+      })),
+      cartItems: {},
+      orders: [order, ...shopSnapshot.orders],
+    };
     persistSnapshot();
     notify();
     setCartDrawerOpen(false);
@@ -344,6 +382,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     showToast("محصول جدید به فروشگاه اضافه شد");
   }, [showToast]);
   const updateProduct = useCallback((productId: string, updates: ProductUpdate) => {
+    const currentProduct = shopSnapshot.products.find((product) => product.id === productId);
+    if (!currentProduct) return;
     shopSnapshot = {
       ...shopSnapshot,
       products: shopSnapshot.products.map((product) => {
@@ -360,7 +400,18 @@ export function ShopProvider({ children }: { children: ReactNode }) {
           ),
         };
       }),
+      cartItems: updates.stock === undefined
+        ? shopSnapshot.cartItems
+        : {
+            ...shopSnapshot.cartItems,
+            ...(shopSnapshot.cartItems[productId] > updates.stock ? { [productId]: updates.stock } : {}),
+          },
     };
+    if (updates.stock !== undefined && updates.stock === 0) {
+      const cartItems = { ...shopSnapshot.cartItems };
+      delete cartItems[productId];
+      shopSnapshot = { ...shopSnapshot, cartItems };
+    }
     persistSnapshot();
     notify();
     showToast("تغییرات محصول ذخیره شد");
@@ -401,7 +452,12 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     [snapshot.wishlist],
   );
   const moveWishlistToCart = useCallback((productId: string) => {
-    if (!shopSnapshot.products.some((product) => product.id === productId)) return;
+    const product = shopSnapshot.products.find((item) => item.id === productId);
+    if (!product) return;
+    if (product.stock <= (shopSnapshot.cartItems[productId] ?? 0)) {
+      showToast("موجودی این محصول برای افزودن کافی نیست");
+      return;
+    }
     shopSnapshot = {
       ...shopSnapshot,
       cartItems: { ...shopSnapshot.cartItems, [productId]: (shopSnapshot.cartItems[productId] ?? 0) + 1 },

@@ -58,13 +58,16 @@ function isSupportRequest(message: string) {
 }
 
 function getCategoryTerms(message: string) {
+  const compactMessage = message.replace(/\s/g, "");
   const categories: Record<string, string[]> = {
     موبایل: ["موبایل", "گوشی", "آیفون", "iphone", "سامسونگ", "samsung"],
     "ساعت هوشمند": ["ساعت", "مچبند", "مچ بند", "smartwatch"],
     هدفون: ["هدفون", "هندزفری", "ایرپاد", "airpod", "headphone", "earbud"],
     لپتاپ: ["لپتاپ", "لپ تاپ", "مکبوک", "macbook"],
   };
-  return Object.values(categories).filter((terms) => terms.some((term) => message.includes(term)));
+  return Object.values(categories).filter((terms) =>
+    terms.some((term) => message.includes(term) || compactMessage.includes(term.replace(/\s/g, ""))),
+  );
 }
 
 function formatPrice(price: number) {
@@ -102,7 +105,22 @@ export function generateBotReply(message: string, context: ChatContext): BotRepl
 
   const budget = getBudget(normalized);
   const asksForDiscount = /ارزان|اقتصادی|زیر|کمتر|تا|بودجه/.test(normalized);
+  const asksForCheapest = /ارزانترین|کمترینقیمت|کمترینهزینه/.test(normalized.replace(/\s/g, ""));
   const categories = getCategoryTerms(normalized);
+  if (asksForCheapest) {
+    const matches = products
+      .filter((product) => !categories.length || categories.some((terms) =>
+        terms.some((term) => normalizePersianText(`${product.name} ${product.category}`).includes(term)),
+      ))
+      .sort((a, b) => a.price - b.price);
+    return {
+      text: matches.length
+        ? "ارزان‌ترین گزینه‌های موجود را از کمترین قیمت مرتب کردم:"
+        : "برای این دسته هنوز محصولی پیدا نکردم. می‌توانید دسته‌بندی دیگری را امتحان کنید.",
+      products: matches.slice(0, 4),
+      quickReplies: ["بیشترین تخفیف‌ها", "محصولات زیر ۵ میلیون"],
+    };
+  }
   if (budget !== null || asksForDiscount || /تخفیف/.test(normalized)) {
     if (budget === null && !asksForDiscount) {
       const discounted = [...products].sort((a, b) => b.discount - a.discount || a.price - b.price);

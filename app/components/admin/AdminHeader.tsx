@@ -6,9 +6,10 @@ import { imageAssets } from "../../data/images";
 interface AdminHeaderProps {
   darkMode: boolean;
   onToggleTheme: () => void;
+  onLogout: () => void;
 }
 
-export default function AdminHeader({ darkMode, onToggleTheme }: AdminHeaderProps) {
+export default function AdminHeader({ darkMode, onToggleTheme, onLogout }: AdminHeaderProps) {
   return (
     <header className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border px-4 py-3 shadow-sm sm:px-6 ${darkMode ? "border-white/10 bg-[#151321]/90" : "border-white bg-white/80"}`}>
       <div>
@@ -37,6 +38,9 @@ export default function AdminHeader({ darkMode, onToggleTheme }: AdminHeaderProp
             <span className={`mt-0.5 block text-[10px] ${darkMode ? "text-gray-400" : "text-gray-500"}`}>مدیر فروشگاه</span>
           </span>
         </div>
+        <button className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${darkMode ? "border-purple-500/20 text-violet-200 hover:bg-white/5" : "border-gray-200 text-gray-600 hover:bg-purple-50 hover:text-purple-700"}`} onClick={onLogout} type="button">
+          خروج
+        </button>
       </div>
     </header>
   );
