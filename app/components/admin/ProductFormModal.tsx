@@ -2,11 +2,11 @@
 
 import Image from "next/image";
 import { useState, type FormEvent } from "react";
-import { imageAssets, type ProductImageKey } from "../../data/images";
+import { imageAssets, productImageKeys, type ProductImageKey } from "../../data/images";
 import type { Product } from "../../data/products";
 import type { ProductInput } from "../../context/ShopContext";
 
-const imageKeys = Object.keys(imageAssets) as ProductImageKey[];
+const imageKeys = productImageKeys;
 
 function parseLocalizedNumber(value: string) {
   const normalized = value

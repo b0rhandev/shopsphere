@@ -1,6 +1,18 @@
+import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { imageAssets } from "../data/images";
+
+export const metadata: Metadata = {
+  title: "درباره ما",
+  description: "با داستان، ارزش‌ها و شیوه مدیریت ShopSphere آشنا شوید.",
+  alternates: { canonical: "about/" },
+  openGraph: {
+    title: "درباره ShopSphere",
+    description: "با داستان و ارزش‌های ShopSphere آشنا شوید.",
+    url: "about/",
+  },
+};
 
 type IconName =
   | "return"
@@ -43,19 +55,9 @@ const features: Feature[] = [
 
 const team: TeamMember[] = [
   {
-    name: "مینا رضایی",
-    role: "طراح رابط کاربری",
-    image: imageAssets.teamMina,
-  },
-  {
-    name: "علی محمدی",
-    role: "توسعه‌دهنده ارشد",
-    image: imageAssets.teamAli,
-  },
-  {
-    name: "رضا حسینی",
-    role: "مدیر محصول",
-    image: imageAssets.teamReza,
+    name: "برهان",
+    role: "مدیر ShopSphere",
+    image: imageAssets.borhanAvatar,
   },
 ];
 
@@ -108,8 +110,8 @@ function AboutHeader() {
         </Link>
         <nav aria-label="منوی اصلی" className="hidden items-center gap-7 text-sm text-gray-600 md:flex">
           <Link className="transition hover:text-purple-700" href="/">خانه</Link>
-          <Link className="transition hover:text-purple-700" href="/">فروشگاه</Link>
-          <Link className="transition hover:text-purple-700" href="/">دسته‌بندی‌ها</Link>
+          <Link className="transition hover:text-purple-700" href="/#offers">فروشگاه</Link>
+          <Link className="transition hover:text-purple-700" href="/#categories">دسته‌بندی‌ها</Link>
           <Link aria-current="page" className="border-b-2 border-purple-600 pb-1 font-semibold text-purple-700" href="/about">درباره ما</Link>
           <Link className="transition hover:text-purple-700" href="/contact">تماس با ما</Link>
         </nav>
@@ -209,9 +211,9 @@ function TeamSection() {
   return (
     <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
       <span className="rounded-full bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-700">تیم ما</span>
-      <h2 className="mt-4 text-2xl font-black text-gray-900">تیمی پرانرژی و خلاق</h2>
-      <p className="mt-2 text-sm leading-6 text-gray-500">با عشق کار می‌کنیم تا بهترین تجربه خرید را برای شما بسازیم.</p>
-      <div className="mt-6 grid grid-cols-3 gap-3">
+      <h2 className="mt-4 text-2xl font-black text-gray-900">مدیریت ShopSphere</h2>
+      <p className="mt-2 text-sm leading-6 text-gray-500">با مدیریت برهان، برای ساخت تجربه‌ای ساده و مطمئن از خرید تلاش می‌کنیم.</p>
+      <div className="mt-6 grid grid-cols-1 gap-3">
         {team.map((member) => (
           <article className="text-center" key={member.name}>
             <div className="relative mx-auto size-20 overflow-hidden rounded-full bg-purple-50 ring-4 ring-purple-50 sm:size-24">

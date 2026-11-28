@@ -40,19 +40,24 @@ export default function RecentOrders({ darkMode }: { darkMode: boolean }) {
           <table className="w-full min-w-[690px] text-right">
             <thead>
               <tr className={`border-b text-[10px] font-bold ${darkMode ? "border-white/10 text-gray-400" : "border-gray-100 text-gray-500"}`}>
-                <th className="pb-3 font-semibold">شماره سفارش</th>
-                <th className="pb-3 font-semibold">مشتری</th>
-                <th className="pb-3 font-semibold">محصولات</th>
-                <th className="pb-3 font-semibold">تاریخ</th>
-                <th className="pb-3 font-semibold">مبلغ</th>
-                <th className="pb-3 font-semibold">وضعیت</th>
+                    <th className="pb-3 font-semibold">شماره سفارش</th>
+                    <th className="pb-3 font-semibold">اطلاعات مشتری</th>
+                    <th className="pb-3 font-semibold">محصولات</th>
+                    <th className="pb-3 font-semibold">تاریخ</th>
+                    <th className="pb-3 font-semibold">مبلغ</th>
+                    <th className="pb-3 font-semibold">وضعیت</th>
               </tr>
             </thead>
             <tbody>
               {orders.slice(0, 7).map((order) => (
                 <tr className={`border-b last:border-0 ${darkMode ? "border-white/5" : "border-gray-50"}`} key={order.id}>
                   <td className={`py-4 text-xs font-bold ${heading}`} dir="ltr">{order.id}</td>
-                  <td className={`py-4 text-xs font-semibold ${heading}`}>{order.customerName}</td>
+                  <td className={`max-w-52 py-4 text-xs font-semibold ${heading}`}>
+                    {order.customerName}
+                    {order.phone && <span className={`mt-1 block text-[10px] font-normal ${muted}`} dir="ltr">{order.phone}</span>}
+                    {order.address && <span className={`mt-1 block truncate text-[10px] font-normal ${muted}`} title={order.address}>{order.address}</span>}
+                    {order.postalCode && <span className={`mt-1 block text-[10px] font-normal ${muted}`}>کد پستی: {order.postalCode}</span>}
+                  </td>
                   <td className={`max-w-40 truncate py-4 text-xs ${muted}`} title={order.items.map((item) => item.name).join("، ")}>
                     {order.items.map((item) => item.name).join("، ")}
                   </td>
@@ -63,6 +68,12 @@ export default function RecentOrders({ darkMode }: { darkMode: boolean }) {
                     <select className={`max-w-32 rounded-full border-0 px-3 py-2 text-[10px] font-bold outline-none focus:ring-2 focus:ring-purple-300 ${statusStyle(order.status)}`} id={`order-status-${order.id}`} onChange={(event) => updateOrderStatus(order.id, event.target.value as OrderStatus)} value={order.status}>
                       {statuses.map((status) => <option key={status} value={status}>{status}</option>)}
                     </select>
+                    <span className={`mt-1 block text-[10px] ${muted}`}>
+                      پرداخت: {order.paymentMethod === "delivery" ? "هنگام تحویل" : "آنلاین"}
+                    </span>
+                    <span className={`mt-1 block text-[10px] ${muted}`}>
+                      ارسال: {order.deliveryMethod === "express" ? "سریع" : "استاندارد"}
+                    </span>
                   </td>
                 </tr>
               ))}

@@ -6,6 +6,7 @@ import { ChatProvider } from "./context/ChatContext";
 import CartDrawer from "./components/store/CartDrawer";
 import ChatWidget from "./components/chat/ChatWidget";
 import WishlistDrawer from "./components/WishlistDrawer";
+import { ProductAnalysisProvider } from "./components/ProductAnalysisModal";
 import { ThemeProvider } from "./context/ThemeContext";
 import NextTopLoader from 'nextjs-toploader';
 const vazirmatn = Vazirmatn({
@@ -21,13 +22,9 @@ export const metadata: Metadata = {
     template: "%s | ShopSphere",
   },
   description: "خرید آسان و مطمئن موبایل، لپ‌تاپ و محصولات دیجیتال با پیشنهادهای ویژه در فروشگاه آنلاین ShopSphere.",
-  alternates: {
-    canonical: "https://b0rhandev.github.io/shopsphere/",
-  },
   openGraph: {
     title: "ShopSphere | فروشگاه آنلاین هوشمند",
     description: "محصولات دیجیتال و لوازم هوشمند را با قیمت مناسب و خریدی مطمئن از ShopSphere انتخاب کنید.",
-    url: "https://b0rhandev.github.io/shopsphere/",
     siteName: "ShopSphere",
     locale: "fa_IR",
     type: "website",
@@ -42,8 +39,6 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "ShopSphere | فروشگاه آنلاین هوشمند",
-    description: "خرید آسان و مطمئن محصولات دیجیتال و لوازم هوشمند.",
     images: ["https://b0rhandev.github.io/shopsphere/images/about-shopping.jpg"],
   },
 };
@@ -66,10 +61,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           <ShopProvider>
             <ChatProvider>
-              {children}
-              <CartDrawer />
-              <WishlistDrawer />
-              <ChatWidget />
+              <ProductAnalysisProvider>
+                {children}
+                <CartDrawer />
+                <WishlistDrawer />
+                <ChatWidget />
+              </ProductAnalysisProvider>
             </ChatProvider>
           </ShopProvider>
         </ThemeProvider>

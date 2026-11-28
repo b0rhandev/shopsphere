@@ -3,8 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { getProductHref, type Product } from "../../data/products";
+import type { Product } from "../../data/products";
 import { useShopContext } from "../../context/ShopContext";
+import { useProductAnalysis } from "../ProductAnalysisModal";
 
 interface ProductSearchContextValue {
   query: string;
@@ -96,13 +97,13 @@ export function AllProductsLink({
 
 function ProductCard({ product, isAboveFold }: { product: Product; isAboveFold: boolean }) {
   const { addToCart, toggleWishlist, isInWishlist, cartItems } = useShopContext();
+  const { openAnalysis } = useProductAnalysis();
   const favorite = isInWishlist(product.id);
   const isOutOfStock = product.stock <= (cartItems[product.id] ?? 0);
-  const productHref = getProductHref(product.id);
 
   return (
-    <article className="group rounded-2xl border border-gray-100 bg-white p-3 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md sm:p-4">
-      <Link aria-label={`مشاهده جزئیات ${product.name}`} className="block" href={productHref}>
+    <article className="group rounded-2xl border border-gray-100 bg-white p-3 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md sm:p-4 dark:border-purple-500/20 dark:bg-[#151124]">
+      <button aria-label={`تحلیل هوشمند ${product.name}`} className="block w-full text-right" onClick={() => openAnalysis(product.id)} type="button">
         <div className="relative mb-3 aspect-square overflow-hidden rounded-xl bg-gray-50">
         <Image
           alt={product.imageAlt}
@@ -114,28 +115,35 @@ function ProductCard({ product, isAboveFold }: { product: Product; isAboveFold: 
           unoptimized
         />
         <span className="absolute right-2 top-2 rounded-full bg-rose-500 px-2.5 py-1 text-[10px] font-bold text-white">٪{product.discount}-</span>
+        <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/90 px-2 py-1 text-[9px] font-bold text-purple-700 shadow-sm backdrop-blur dark:border-purple-400/20 dark:bg-[#151124]/90 dark:text-violet-200">
+          <svg aria-hidden="true" className="size-3" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" /></svg>
+          تحلیل هوشمند
+        </span>
         </div>
         <p className="text-[10px] font-semibold text-purple-600">{product.category}</p>
         <h3 className="mt-1 min-h-10 text-sm font-semibold leading-6 text-gray-800">{product.name}</h3>
-      </Link>
-      <div className="mt-2 flex min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <Link aria-label={`مشاهده قیمت و جزئیات ${product.name}`} className="min-w-0" href={productHref}>
+        <div className="mt-2">
           <p className="break-words text-[10px] leading-4 text-gray-400 line-through">{product.oldPrice.toLocaleString("fa-IR")} تومان</p>
-          <p className="mt-0.5 break-words text-xs font-bold leading-5 text-purple-800 sm:whitespace-nowrap sm:text-sm">{product.price.toLocaleString("fa-IR")} تومان</p>
-        </Link>
+          <p className="mt-0.5 break-words text-xs font-bold leading-5 text-purple-800 dark:text-violet-200 sm:whitespace-nowrap sm:text-sm">{product.price.toLocaleString("fa-IR")} تومان</p>
+        </div>
+      </button>
+      <div className="mt-2 flex min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center justify-end gap-2">
           <button
             aria-label={favorite ? `حذف ${product.name} از علاقه‌مندی‌ها` : `افزودن ${product.name} به علاقه‌مندی‌ها`}
             aria-pressed={favorite}
             className={`grid size-9 shrink-0 place-items-center rounded-xl transition-transform duration-200 active:scale-90 ${favorite ? "bg-rose-50 text-rose-500" : "bg-gray-50 text-gray-500 hover:bg-rose-50 hover:text-rose-500"}`}
-            onClick={() => toggleWishlist(product.id)}
+            onClick={(event) => {
+              event.stopPropagation();
+              toggleWishlist(product.id);
+            }}
             type="button"
           >
             <svg aria-hidden="true" className="size-4" fill={favorite ? "currentColor" : "none"} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" viewBox="0 0 24 24">
               <path d="M20.8 8.8c0 4.2-8.8 10-8.8 10S3.2 13 3.2 8.8A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 8.8 1.5Z" />
             </svg>
           </button>
-          <button aria-label={`افزودن ${product.name} به سبد خرید`} className="grid size-9 shrink-0 place-items-center rounded-xl bg-purple-600 text-white shadow-sm transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={isOutOfStock} onClick={() => addToCart(product)} type="button">
+          <button aria-label={`افزودن ${product.name} به سبد خرید`} className="grid size-9 shrink-0 place-items-center rounded-xl bg-purple-600 text-white shadow-sm transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-40" disabled={isOutOfStock} onClick={(event) => { event.stopPropagation(); addToCart(product); }} type="button">
           <svg aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" viewBox="0 0 24 24">
             <path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L21 9H6" />
             <circle cx="10" cy="21" r="1" />

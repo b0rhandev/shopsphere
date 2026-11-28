@@ -24,8 +24,15 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   }
 
   return {
-    title: `${product.name} | ShopSphere`,
+    title: product.name,
     description: product.description,
+    alternates: { canonical: `product/${product.id}/` },
+    openGraph: {
+      title: product.name,
+      description: product.description,
+      url: `product/${product.id}/`,
+      images: [{ url: product.image.src.replace(/^\/+/, ""), alt: product.imageAlt }],
+    },
   };
 }
 

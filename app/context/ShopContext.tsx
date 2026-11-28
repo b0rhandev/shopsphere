@@ -1,10 +1,30 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { imageAssets, type ProductImageKey } from "../data/images";
+import { imageAssets, productImageKeys, type ProductImageKey } from "../data/images";
 import { products as defaultProducts, type Product } from "../data/products";
 
 export type OrderStatus = "پرداخت شده" | "در حال پردازش" | "ارسال شد";
+export type DeliveryMethod = "standard" | "express";
+export type PaymentMethod = "online" | "delivery";
+
+export interface CheckoutDetails {
+  customerName: string;
+  phone: string;
+  address: string;
+  postalCode: string;
+  deliveryMethod: DeliveryMethod;
+  paymentMethod: PaymentMethod;
+}
+
+export const FREE_SHIPPING_THRESHOLD = 1_000_000;
+export const STANDARD_SHIPPING_FEE = 75_000;
+export const EXPRESS_SHIPPING_FEE = 150_000;
+
+export function calculateShippingFee(subtotal: number, deliveryMethod: DeliveryMethod) {
+  if (deliveryMethod === "express") return EXPRESS_SHIPPING_FEE;
+  return subtotal > FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
+}
 
 export interface CartOrderItem {
   productId: string;
@@ -20,10 +40,16 @@ export interface ShopOrder {
   timeLabel: string;
   dateLabel: string;
   customerName: string;
+  phone?: string;
+  address?: string;
+  postalCode?: string;
+  deliveryMethod?: DeliveryMethod;
+  paymentMethod?: PaymentMethod;
   items: CartOrderItem[];
   total: number;
   subtotal?: number;
   discountAmount?: number;
+  shippingFee?: number;
   couponCode?: string;
   status: OrderStatus;
 }
@@ -49,7 +75,7 @@ interface ShopContextValue extends ShopSnapshot {
   removeFromCart: (id: string) => void;
   clearCart: () => void;
   setCartQuantity: (id: string, quantity: number) => void;
-  placeOrder: (customerName?: string, couponCode?: string) => ShopOrder | null;
+  placeOrder: (details: CheckoutDetails, couponCode?: string) => ShopOrder | null;
   updateOrderStatus: (orderId: string, status: OrderStatus) => void;
   addProduct: (product: ProductInput) => void;
   updateProduct: (productId: string, updates: ProductUpdate) => void;
@@ -75,6 +101,7 @@ const initialSnapshot: ShopSnapshot = {
   wishlist: [],
   orders: [],
 };
+const productImageKeySet: ReadonlySet<string> = new Set(productImageKeys);
 let shopSnapshot = initialSnapshot;
 let storeInitialized = false;
 const listeners = new Set<() => void>();
@@ -121,7 +148,7 @@ function isCartItems(value: unknown): value is CartItems {
 }
 
 function isProductImageKey(value: unknown): value is ProductImageKey {
-  return typeof value === "string" && Object.prototype.hasOwnProperty.call(imageAssets, value);
+  return typeof value === "string" && productImageKeySet.has(value);
 }
 
 function parseProduct(value: unknown): Product | null {
@@ -162,9 +189,15 @@ function isOrder(value: unknown): value is ShopOrder {
     typeof order.timeLabel === "string" &&
     typeof order.dateLabel === "string" &&
     typeof order.customerName === "string" &&
+    (order.phone === undefined || typeof order.phone === "string") &&
+    (order.address === undefined || typeof order.address === "string") &&
+    (order.postalCode === undefined || typeof order.postalCode === "string") &&
+    (order.deliveryMethod === undefined || order.deliveryMethod === "standard" || order.deliveryMethod === "express") &&
+    (order.paymentMethod === undefined || order.paymentMethod === "online" || order.paymentMethod === "delivery") &&
     typeof order.total === "number" &&
     (order.subtotal === undefined || typeof order.subtotal === "number") &&
     (order.discountAmount === undefined || typeof order.discountAmount === "number") &&
+    (order.shippingFee === undefined || typeof order.shippingFee === "number") &&
     (order.couponCode === undefined || typeof order.couponCode === "string") &&
     isOrderStatus(order.status) &&
     Array.isArray(order.items) &&
@@ -310,7 +343,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     persistSnapshot();
     notify();
   }, []);
-  const placeOrder = useCallback((customerName = "مشتری مهمان", requestedCouponCode = "") => {
+  const placeOrder = useCallback((details: CheckoutDetails, requestedCouponCode = "") => {
     const cartEntries = Object.entries(shopSnapshot.cartItems);
     const hasInsufficientStock = cartEntries.some(([productId, quantity]) => {
       const product = shopSnapshot.products.find((item) => item.id === productId);
@@ -330,18 +363,25 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     const subtotal = items.reduce((total, item) => total + item.price * item.quantity, 0);
     const couponCode = requestedCouponCode.trim().toUpperCase() === "OFF20" ? "OFF20" : "";
     const discountAmount = couponCode ? Math.round(subtotal * 0.2) : 0;
+    const shippingFee = calculateShippingFee(subtotal, details.deliveryMethod);
     const order: ShopOrder = {
       id: `SS-${Math.random().toString(36).slice(2, 8).toUpperCase()}-${now.getTime().toString().slice(-4)}`,
       createdAt: now.toISOString(),
       timeLabel: `امروز، ${formatPersianTime(now)}`,
       dateLabel: new Intl.DateTimeFormat("fa-IR", { year: "numeric", month: "short", day: "numeric" }).format(now),
-      customerName: customerName.trim() || "مشتری مهمان",
+      customerName: details.customerName.trim() || "مشتری مهمان",
+      phone: details.phone.trim(),
+      address: details.address.trim(),
+      postalCode: details.postalCode.trim(),
+      deliveryMethod: details.deliveryMethod,
+      paymentMethod: details.paymentMethod,
       items,
       subtotal,
       discountAmount,
+      shippingFee,
       couponCode,
-      total: subtotal - discountAmount,
-      status: "پرداخت شده",
+      total: subtotal - discountAmount + shippingFee,
+      status: details.paymentMethod === "online" ? "پرداخت شده" : "در حال پردازش",
     };
     const purchasedQuantity = new Map(items.map((item) => [item.productId, item.quantity]));
     shopSnapshot = {

@@ -239,6 +239,7 @@ function SpecialOffers() {
   );
 }
 
+
 export default function Home() {
   return (
     <ProductSearchProvider>
@@ -251,5 +252,6 @@ export default function Home() {
         </main>
       </div>
     </ProductSearchProvider>
+
   );
 }

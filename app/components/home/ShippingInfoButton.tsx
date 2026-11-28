@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {
+  EXPRESS_SHIPPING_FEE,
+  FREE_SHIPPING_THRESHOLD,
+  STANDARD_SHIPPING_FEE,
+} from "../../context/ShopContext";
 
 export default function ShippingInfoButton() {
   const [isOpen, setIsOpen] = useState(false);
@@ -74,8 +79,9 @@ export default function ShippingInfoButton() {
               شرایط ارسال رایگان
             </h2>
             <p className="mt-3 text-sm leading-7 text-gray-600 dark:text-violet-100/80">
-              سفارش‌هایی که مبلغ آن‌ها بیش از ۱٬۰۰۰٬۰۰۰ تومان باشد، شامل پیشنهاد ارسال رایگان می‌شوند.
-              در حال حاضر ارسال استاندارد در مرحلهٔ ثبت سفارش رایگان نمایش داده می‌شود.
+              سفارش‌هایی که مبلغ محصولاتشان بیش از {FREE_SHIPPING_THRESHOLD.toLocaleString("fa-IR")} تومان باشد، ارسال استاندارد رایگان دارند.
+              برای سفارش‌های تا این مبلغ، هزینه ارسال استاندارد {STANDARD_SHIPPING_FEE.toLocaleString("fa-IR")} تومان است.
+              هزینه ارسال سریع {EXPRESS_SHIPPING_FEE.toLocaleString("fa-IR")} تومان محاسبه می‌شود.
             </p>
             <button
               className="mt-5 w-full rounded-xl bg-purple-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-purple-700"

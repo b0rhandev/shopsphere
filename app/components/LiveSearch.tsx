@@ -3,11 +3,13 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useShopContext } from "../context/ShopContext";
+import { useProductAnalysis } from "./ProductAnalysisModal";
 import { useStoreSearch } from "./home/ProductSearch";
 
 export default function LiveSearch({ className = "" }: { className?: string }) {
   const { query, setQuery, filteredProducts } = useStoreSearch();
   const { products, addToCart } = useShopContext();
+  const { openAnalysis } = useProductAnalysis();
   const [isFocused, setIsFocused] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const normalizedQuery = query.trim();
@@ -69,15 +71,21 @@ export default function LiveSearch({ className = "" }: { className?: string }) {
             <ul className="max-h-80 space-y-1 overflow-y-auto" id="live-search-results" role="listbox">
               {matchingProducts.map((product) => (
                 <li className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-purple-50 dark:hover:bg-[#211a37]" key={product.id}>
-                  <span className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-purple-50 dark:bg-[#201a35]">
-                    <Image alt={product.imageAlt} className="object-contain p-1" fill sizes="48px" src={product.image} unoptimized />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-bold text-gray-800 dark:text-violet-50">{product.name}</span>
-                    <span className="mt-1 block text-[10px] font-semibold text-purple-700 dark:text-violet-300">{product.price.toLocaleString("fa-IR")} تومان</span>
-                  </span>
+                  <button aria-label={`تحلیل هوشمند ${product.name}`} className="flex min-w-0 flex-1 items-center gap-3 text-right" onClick={() => { openAnalysis(product.id); setIsFocused(false); }} type="button">
+                    <span className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-purple-50 dark:bg-[#201a35]">
+                      <Image alt={product.imageAlt} className="object-contain p-1" fill sizes="48px" src={product.image} unoptimized />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-bold text-gray-800 dark:text-violet-50">{product.name}</span>
+                      <span className="mt-1 block text-[10px] font-semibold text-purple-700 dark:text-violet-300">{product.price.toLocaleString("fa-IR")} تومان</span>
+                      <span className="mt-1 inline-flex items-center gap-1 text-[9px] font-semibold text-gray-500 dark:text-violet-200/65">
+                        <svg aria-hidden="true" className="size-3 text-purple-600" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /></svg>
+                        تحلیل هوشمند
+                      </span>
+                    </span>
+                  </button>
                   <span className="rounded-full bg-rose-50 px-2 py-1 text-[9px] font-bold text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">{product.discount.toLocaleString("fa-IR")}٪ تخفیف</span>
-                  <button aria-label={`افزودن ${product.name} به سبد خرید`} className="rounded-lg bg-purple-600 px-2.5 py-2 text-[10px] font-bold text-white transition hover:bg-purple-700" onClick={() => { addToCart(product); setIsFocused(false); }} type="button">افزودن</button>
+                  <button aria-label={`افزودن ${product.name} به سبد خرید`} className="rounded-lg bg-purple-600 px-2.5 py-2 text-[10px] font-bold text-white transition hover:bg-purple-700" onClick={(event) => { event.stopPropagation(); addToCart(product); setIsFocused(false); }} type="button">افزودن</button>
                 </li>
               ))}
             </ul>

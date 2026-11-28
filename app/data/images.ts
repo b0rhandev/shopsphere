@@ -61,3 +61,28 @@ export const imageAssets = {
 } as const;
 
 export type ProductImageKey = keyof typeof imageAssets;
+
+export const productImageKeys = [
+  "bluetoothSpeaker",
+  "camera",
+  "cameraLens",
+  "categoryLaptop",
+  "earbudsCategory",
+  "gameController",
+  "gamingConsole",
+  "gamingGear",
+  "galaxyPhone",
+  "headphones",
+  "macbookAir",
+  "mechanicalKeyboard",
+  "mobile",
+  "monitor",
+  "perfume",
+  "smartBand",
+  "smartHome",
+  "smartwatch",
+  "tablet",
+  "vacuumCleaner",
+  "wirelessEarbuds",
+  "wirelessMouse",
+] as const satisfies readonly ProductImageKey[];

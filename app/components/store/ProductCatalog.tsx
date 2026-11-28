@@ -1,11 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useMemo, useSyncExternalStore, type ChangeEvent } from "react";
 import { useShopContext } from "../../context/ShopContext";
+import { useProductAnalysis } from "../ProductAnalysisModal";
 import { categories, categoryMatchesProduct } from "../../data/categories";
-import { getProductHref } from "../../data/products";
 import { normalizePersianText } from "../../lib/chatEngine";
 import { StoreHeaderBar } from "./StoreActions";
 
@@ -70,11 +69,12 @@ function subscribeCatalogLocation(onChange: () => void) {
 
 function CatalogCard({ product }: { product: ReturnType<typeof useShopContext>["products"][number] }) {
   const { addToCart, cartItems } = useShopContext();
+  const { openAnalysis } = useProductAnalysis();
   const isOutOfStock = product.stock <= (cartItems[product.id] ?? 0);
 
   return (
     <article className="group min-w-0 overflow-hidden rounded-2xl border border-gray-100 bg-white p-3 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md sm:p-4 dark:border-purple-500/20 dark:bg-[#151124]">
-      <Link aria-label={`مشاهده جزئیات ${product.name}`} className="block" href={getProductHref(product.id)}>
+      <button aria-label={`تحلیل هوشمند ${product.name}`} className="block w-full text-right" onClick={() => openAnalysis(product.id)} type="button">
         <div className="relative mb-3 aspect-square overflow-hidden rounded-xl bg-gray-50 dark:bg-[#0c0a14]">
           <Image
             alt={product.imageAlt}
@@ -89,12 +89,14 @@ function CatalogCard({ product }: { product: ReturnType<typeof useShopContext>["
               ٪{product.discount.toLocaleString("fa-IR")} تخفیف
             </span>
           )}
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/90 px-2 py-1 text-[9px] font-bold text-purple-700 shadow-sm backdrop-blur dark:border-purple-400/20 dark:bg-[#151124]/90 dark:text-violet-200">
+            <svg aria-hidden="true" className="size-3" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" /></svg>
+            تحلیل هوشمند
+          </span>
         </div>
         <p className="text-[10px] font-semibold text-purple-600">{product.category}</p>
         <h2 className="mt-1 min-h-10 text-sm font-bold leading-6 text-gray-800 dark:text-violet-50">{product.name}</h2>
-      </Link>
-      <div className="mt-3 flex min-w-0 flex-col gap-2">
-        <div>
+        <div className="mt-3">
           {product.oldPrice > product.price && (
             <p className="text-[10px] leading-4 text-gray-400 line-through">{product.oldPrice.toLocaleString("fa-IR")} تومان</p>
           )}
@@ -105,10 +107,15 @@ function CatalogCard({ product }: { product: ReturnType<typeof useShopContext>["
             {product.stock > 0 ? `${product.stock.toLocaleString("fa-IR")} عدد موجود` : "ناموجود"}
           </p>
         </div>
+      </button>
+      <div className="mt-3 flex min-w-0 flex-col gap-2">
         <button
           className="w-full rounded-xl bg-purple-600 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={isOutOfStock}
-          onClick={() => addToCart(product)}
+          onClick={(event) => {
+            event.stopPropagation();
+            addToCart(product);
+          }}
           type="button"
         >
           افزودن به سبد خرید

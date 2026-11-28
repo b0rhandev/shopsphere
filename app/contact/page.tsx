@@ -1,5 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import ChatContactCard from "../components/chat/ChatContactCard";
+import ContactForm from "../components/contact/ContactForm";
+
+export const metadata: Metadata = {
+  title: "تماس با ما",
+  description: "برای پرسش درباره سفارش یا محصولات، با پشتیبانی ShopSphere در ارتباط باشید.",
+  alternates: { canonical: "contact/" },
+  openGraph: {
+    title: "تماس با ShopSphere",
+    description: "راه‌های ارتباط با پشتیبانی ShopSphere و فرم تماس با ما.",
+    url: "contact/",
+  },
+};
 
 type IconName =
   | "bag"
@@ -85,8 +98,8 @@ function ContactHeader() {
         </Link>
         <nav aria-label="منوی اصلی" className="hidden items-center gap-7 text-sm text-gray-600 md:flex">
           <Link className="transition hover:text-purple-700" href="/">خانه</Link>
-          <Link className="transition hover:text-purple-700" href="/">فروشگاه</Link>
-          <Link className="transition hover:text-purple-700" href="/">دسته‌بندی‌ها</Link>
+          <Link className="transition hover:text-purple-700" href="/#offers">فروشگاه</Link>
+          <Link className="transition hover:text-purple-700" href="/#categories">دسته‌بندی‌ها</Link>
           <Link className="transition hover:text-purple-700" href="/about">درباره ما</Link>
           <Link aria-current="page" className="border-b-2 border-purple-600 pb-1 font-semibold text-purple-700" href="/contact">تماس با ما</Link>
         </nav>
@@ -100,7 +113,7 @@ function ContactHeader() {
 
 function EnvelopeIllustration() {
   return (
-    <div aria-hidden="true" className="relative mx-auto flex h-44 w-full max-w-sm items-center justify-center sm:h-52">
+    <div aria-hidden="true" className="pointer-events-none relative mx-auto flex h-44 w-full max-w-sm items-center justify-center sm:h-52">
       <div className="absolute size-44 rounded-full bg-white/40 blur-2xl" />
       <span className="absolute left-12 top-7 size-3 rotate-12 rounded-sm bg-purple-400" />
       <span className="absolute right-10 top-12 size-2 rounded-full bg-purple-500" />
@@ -129,83 +142,6 @@ function ContactHero() {
         <p className="mt-4 text-sm leading-7 text-gray-600 sm:text-base">هر سوالی دارید، ما اینجا هستیم تا به شما کمک کنیم.</p>
       </div>
       <EnvelopeIllustration />
-    </section>
-  );
-}
-
-function FormField({
-  id,
-  label,
-  icon,
-  type = "text",
-  placeholder,
-  className = "",
-}: {
-  id: string;
-  label: string;
-  icon: IconName;
-  type?: string;
-  placeholder: string;
-  className?: string;
-}) {
-  return (
-    <label className={`relative block ${className}`} htmlFor={id}>
-      <span className="sr-only">{label}</span>
-      <Icon className="pointer-events-none absolute right-3 top-1/2 size-5 -translate-y-1/2 text-purple-700" name={icon} />
-      <input
-        className="w-full rounded-xl border border-gray-200 bg-white py-3 pe-11 ps-4 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-purple-400 focus:ring-2 focus:ring-purple-100"
-        id={id}
-        name={id}
-        placeholder={placeholder}
-        required
-        type={type}
-      />
-    </label>
-  );
-}
-
-function ContactForm() {
-  return (
-    <section aria-labelledby="contact-form-heading" className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7">
-      <h2 className="text-xl font-black text-gray-900" id="contact-form-heading">فرم تماس با ما</h2>
-      <p className="mt-2 text-sm text-gray-500">پیام خود را برای ما بنویسید، در اسرع وقت پاسخ می‌دهیم.</p>
-      <form action="mailto:support@shopsphere.ir" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" encType="text/plain" method="post">
-        <FormField id="name" label="نام شما" placeholder="نام شما *" icon="user" />
-        <FormField id="email" label="ایمیل شما" placeholder="ایمیل شما *" icon="mail" type="email" />
-        <label className="relative block sm:col-span-2" htmlFor="subject">
-          <span className="sr-only">موضوع پیام</span>
-          <Icon className="pointer-events-none absolute right-3 top-1/2 size-5 -translate-y-1/2 text-purple-700" name="phone" />
-          <select
-            className="w-full appearance-none rounded-xl border border-gray-200 bg-white py-3 pe-11 ps-10 text-sm text-gray-500 outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-100"
-            defaultValue=""
-            id="subject"
-            name="subject"
-            required
-          >
-            <option disabled value="">موضوع پیام *</option>
-            <option value="order">پیگیری سفارش</option>
-            <option value="return">مرجوعی کالا</option>
-            <option value="support">پشتیبانی محصول</option>
-            <option value="other">سایر موارد</option>
-          </select>
-          <Icon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-500" name="chevron" />
-        </label>
-        <label className="relative block sm:col-span-2" htmlFor="message">
-          <span className="sr-only">متن پیام شما</span>
-          <Icon className="pointer-events-none absolute right-3 top-3 size-5 text-purple-700" name="message" />
-          <textarea
-            className="min-h-28 w-full resize-y rounded-xl border border-gray-200 bg-white py-3 pe-11 ps-4 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-purple-400 focus:ring-2 focus:ring-purple-100"
-            id="message"
-            name="message"
-            placeholder="پیام خود را اینجا بنویسید... *"
-            required
-            rows={4}
-          />
-        </label>
-        <button className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-300 focus:ring-offset-2 sm:col-span-2" type="submit">
-          ارسال پیام <Icon name="send" className="size-5" />
-        </button>
-      </form>
     </section>
   );
 }

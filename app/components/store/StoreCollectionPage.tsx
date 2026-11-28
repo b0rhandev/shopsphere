@@ -2,11 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { getProductHref } from "../../data/products";
 import { StoreHeaderBar } from "./StoreActions";
 import { useStore } from "./StoreProvider";
-import type { ShopOrder } from "../../context/ShopContext";
+import {
+  calculateShippingFee,
+  FREE_SHIPPING_THRESHOLD,
+  type CheckoutDetails,
+  type DeliveryMethod,
+  type ShopOrder,
+} from "../../context/ShopContext";
 
 function EmptyCollection({ favorites }: { favorites: boolean }) {
   return (
@@ -84,7 +90,6 @@ function CheckoutProgress({ step }: { step: CheckoutStep }) {
 }
 
 function CheckoutForm({
-  total,
   subtotal,
   discountAmount,
   couponApplied,
@@ -92,18 +97,28 @@ function CheckoutForm({
   onBack,
   onComplete,
 }: {
-  total: number;
   subtotal: number;
   discountAmount: number;
   couponApplied: boolean;
   itemCount: number;
   onBack: () => void;
-  onComplete: (customerName: string) => void;
+  onComplete: (details: CheckoutDetails) => void;
 }) {
+  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>("standard");
+  const shippingFee = calculateShippingFee(subtotal, deliveryMethod);
+  const total = subtotal - discountAmount + shippingFee;
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    onComplete(String(formData.get("name") ?? ""));
+    onComplete({
+      customerName: String(formData.get("name") ?? ""),
+      phone: String(formData.get("phone") ?? ""),
+      address: String(formData.get("address") ?? ""),
+      postalCode: String(formData.get("postalCode") ?? ""),
+      deliveryMethod: formData.get("delivery") === "express" ? "express" : "standard",
+      paymentMethod: formData.get("payment") === "delivery" ? "delivery" : "online",
+    });
   }
 
   return (
@@ -133,8 +148,8 @@ function CheckoutForm({
           </label>
           <label className="grid gap-2 text-sm font-semibold text-gray-700" htmlFor="checkout-delivery">
             زمان ارسال
-            <select className="rounded-xl border border-gray-200 bg-white px-4 py-3 font-normal outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-100" defaultValue="standard" id="checkout-delivery" name="delivery">
-              <option value="standard">ارسال استاندارد رایگان</option>
+            <select className="rounded-xl border border-gray-200 bg-white px-4 py-3 font-normal outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-100" id="checkout-delivery" name="delivery" onChange={(event: ChangeEvent<HTMLSelectElement>) => setDeliveryMethod(event.target.value as DeliveryMethod)} value={deliveryMethod}>
+              <option value="standard">ارسال استاندارد</option>
               <option value="express">ارسال سریع</option>
             </select>
           </label>
@@ -169,7 +184,12 @@ function CheckoutForm({
         <div className="my-5 border-t border-gray-100" />
         <div className="flex justify-between text-sm text-gray-600"><span>مجموع محصولات</span><span>{subtotal.toLocaleString("fa-IR")} تومان</span></div>
         {couponApplied && <div className="mt-3 flex justify-between text-sm text-emerald-700"><span>تخفیف کد OFF20</span><span>− {discountAmount.toLocaleString("fa-IR")} تومان</span></div>}
-        <div className="mt-3 flex justify-between text-sm text-gray-600"><span>ارسال</span><span className="font-semibold text-emerald-700">رایگان</span></div>
+        <div className="mt-3 flex justify-between gap-3 text-sm text-gray-600">
+          <span>{deliveryMethod === "express" ? "هزینه ارسال سریع" : "هزینه ارسال استاندارد"}</span>
+          <span className={`font-semibold ${shippingFee === 0 ? "text-emerald-700" : "text-gray-800"}`}>
+            {shippingFee === 0 ? "رایگان" : `${shippingFee.toLocaleString("fa-IR")} تومان`}
+          </span>
+        </div>
         <div className="my-5 border-t border-gray-100" />
         <div className="flex justify-between font-black text-gray-900"><span>مبلغ کل</span><span className="text-purple-800">{total.toLocaleString("fa-IR")} تومان</span></div>
       </aside>
@@ -192,6 +212,18 @@ function CheckoutComplete({ order }: { order: ShopOrder }) {
         <div className="flex justify-between gap-3"><span className="text-gray-500">کد پیگیری</span><strong className="font-bold text-gray-800 dark:text-violet-50" dir="ltr">{order.id}</strong></div>
         <div className="mt-3 flex justify-between gap-3"><span className="text-gray-500">زمان ثبت</span><span className="font-semibold text-gray-800 dark:text-violet-50">{order.timeLabel}</span></div>
         <div className="mt-3 flex justify-between gap-3"><span className="text-gray-500">مبلغ نهایی</span><strong className="font-black text-purple-800 dark:text-violet-200">{order.total.toLocaleString("fa-IR")} تومان</strong></div>
+        <div className="mt-2 flex justify-between gap-3 text-xs text-gray-500 dark:text-violet-200/70">
+          <span>هزینه ارسال</span>
+          <span>{order.shippingFee ? `${order.shippingFee.toLocaleString("fa-IR")} تومان` : "رایگان"}</span>
+        </div>
+        <div className="mt-2 flex justify-between gap-3 text-xs text-gray-500 dark:text-violet-200/70">
+          <span>روش پرداخت</span>
+          <span>{order.paymentMethod === "delivery" ? "هنگام تحویل" : "آنلاین"}</span>
+        </div>
+        <div className="mt-2 flex justify-between gap-3 text-xs text-gray-500 dark:text-violet-200/70">
+          <span>روش ارسال</span>
+          <span>{order.deliveryMethod === "express" ? "سریع" : "استاندارد"}</span>
+        </div>
         {order.discountAmount ? <div className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">کد {order.couponCode}؛ {order.discountAmount.toLocaleString("fa-IR")} تومان تخفیف</div> : null}
       </div>
       <Link className="mt-7 inline-flex rounded-xl bg-purple-600 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-purple-700" href="/">
@@ -217,7 +249,8 @@ function CartContent() {
     return sum + (product?.price ?? 0) * quantity;
   }, 0);
   const discountAmount = appliedCoupon === "OFF20" ? Math.round(subtotal * 0.2) : 0;
-  const total = subtotal - discountAmount;
+  const shippingFee = calculateShippingFee(subtotal, "standard");
+  const total = subtotal - discountAmount + shippingFee;
 
   function applyCoupon() {
     if (couponInput.trim().toUpperCase() !== "OFF20") {
@@ -244,15 +277,14 @@ function CartContent() {
           discountAmount={discountAmount}
           itemCount={itemCount}
           onBack={() => setStep("cart")}
-          onComplete={(customerName) => {
-            const createdOrder = placeOrder(customerName, appliedCoupon);
+          onComplete={(details) => {
+            const createdOrder = placeOrder(details, appliedCoupon);
             if (createdOrder) {
               setOrder(createdOrder);
               setStep("complete");
             }
           }}
           subtotal={subtotal}
-          total={total}
         />
       </>
     );
@@ -271,6 +303,17 @@ function CartContent() {
             <span>مجموع سبد خرید</span>
             <span>{subtotal.toLocaleString("fa-IR")} تومان</span>
           </div>
+          <div className="mt-3 flex justify-between gap-3 text-sm text-gray-600">
+            <span>هزینه ارسال استاندارد</span>
+            <span className={shippingFee === 0 ? "font-semibold text-emerald-700" : "font-semibold text-gray-800"}>
+              {shippingFee === 0 ? "رایگان" : `${shippingFee.toLocaleString("fa-IR")} تومان`}
+            </span>
+          </div>
+          {subtotal > 0 && subtotal <= FREE_SHIPPING_THRESHOLD && (
+            <p className="mt-2 text-[10px] leading-5 text-gray-500">
+              برای ارسال استاندارد رایگان، مبلغ محصولات باید بیشتر از {FREE_SHIPPING_THRESHOLD.toLocaleString("fa-IR")} تومان باشد.
+            </p>
+          )}
           <div className="mt-4">
             <label className="mb-2 block text-xs font-bold text-gray-700" htmlFor="cart-coupon">کد تخفیف</label>
             <div className="flex gap-2">
@@ -282,8 +325,10 @@ function CartContent() {
           </div>
           {appliedCoupon && <div className="mt-3 flex justify-between text-sm font-semibold text-emerald-700"><span>تخفیف ۲۰٪</span><span>− {discountAmount.toLocaleString("fa-IR")} تومان</span></div>}
           <div className="mt-3 flex justify-between text-sm text-gray-600">
-            <span>هزینه ارسال</span>
-            <span className="font-semibold text-emerald-700">رایگان</span>
+            <span>هزینه ارسال استاندارد</span>
+            <span className={`font-semibold ${shippingFee === 0 ? "text-emerald-700" : "text-gray-800"}`}>
+              {shippingFee === 0 ? "رایگان" : `${shippingFee.toLocaleString("fa-IR")} تومان`}
+            </span>
           </div>
           <div className="my-5 border-t border-gray-100" />
           <div className="flex justify-between font-black text-gray-900">

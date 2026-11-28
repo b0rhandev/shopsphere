@@ -13,7 +13,7 @@ export interface StoreCategory {
 
 export const categories: StoreCategory[] = [
   { id: "laptop", name: "لپ‌تاپ", image: imageAssets.categoryLaptop, imageAlt: "لپ‌تاپ", description: "قدرتی برای قدم بعدی", aliases: ["لپ تاپ", "لپتاب", "مک‌بوک", "مکبوک"] },
-  { id: "mobile", name: "موبایل", image: imageAssets.mobile, imageAlt: "موبایل", description: "همیشه یک قدم جلوتر", aliases: ["گوشی", "آیفون", "سامسونگ"] },
+  { id: "mobile", name: "موبایل", image: imageAssets.mobile, imageAlt: "موبایل", description: "همیشه یک قدم جلوتر", aliases: ["گوشی", "آیفون", "تلفن همراه"] },
   { id: "headphones", name: "هدفون", image: imageAssets.headphones, imageAlt: "هدفون", description: "غرق در صدای دلخواهت", aliases: ["هدست"] },
   { id: "watch", name: "ساعت هوشمند", image: imageAssets.smartwatch, imageAlt: "ساعت هوشمند", description: "زمان را هوشمندانه بگذران", aliases: ["ساعت", "مچ‌بند", "مچ بند"] },
   { id: "audio", name: "هندزفری", image: imageAssets.earbudsCategory, imageAlt: "هندزفری", description: "موسیقی، همیشه همراه تو", aliases: ["ایرپاد", "ایرباد", "اسپیکر", "صوتی"] },
